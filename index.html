@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent-in-the-Loop DAgger for Robust Multi-Trick Dexterous Pen Spinning | NTU CSIE 5117 Group 17</title>
+  <meta name="description" content="Project page for Agent-in-the-Loop DAgger for Robust Multi-Trick Dexterous Pen Spinning on a 22-DoF Sharpa Wave hand in MuJoCo. NTU CSIE 5117 Robot Perception and Learning Group 17.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Minimal Sticky Navigation -->
+  <nav class="site-nav" aria-label="Primary navigation">
+    <div class="nav-inner">
+      <a class="nav-brand" href="#top">NTU RPL · Group 17</a>
+      <div class="nav-links">
+        <a href="#abstract">Overview</a>
+        <a href="#method">Method</a>
+        <a href="#results">Results</a>
+        <a href="#videos">Videos</a>
+        <a href="#failures">Diagnostics</a>
+        <a href="#poster">Poster &amp; BibTeX</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Header + Teaser -->
+  <header id="top" class="hero">
+    <div class="container">
+      <div class="hero-header">
+        <div class="venue-pill">
+          <span id="hero-course">CSIE 5117 · Robot Perception and Learning · Group 17</span>
+        </div>
+        <h1 class="hero-title">Agent-in-the-Loop DAgger for Robust<br>Multi-Trick Dexterous Pen Spinning</h1>
+        <p class="hero-authors" id="hero-authors">[Author 1], [Author 2], [Author 3], [Author 4]</p>
+        <p class="hero-affil" id="hero-affil">National Taiwan University</p>
+
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="assets/EV_group17.pdf" target="_blank" rel="noopener">
+            <span>A0 Poster (PDF)</span>
+          </a>
+          <a class="btn btn-outline" href="#videos">
+            <span>Video Gallery</span>
+          </a>
+          <a class="btn btn-outline" href="#results">
+            <span>Interactive Maps</span>
+          </a>
+          <a class="btn btn-outline" href="#poster">
+            <span>BibTeX</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Autoplay Teaser Video -->
+      <div class="teaser-card">
+        <div class="teaser-video-wrap">
+          <video id="teaser-video" autoplay muted loop playsinline controls poster="assets/posters/four-tricks.jpg">
+            <source src="assets/videos/four-tricks.mp4" type="video/mp4">
+          </video>
+        </div>
+        <div class="teaser-bar">
+          <div class="teaser-caption">
+            <strong>Continuous 4-Trick Chain (Zero Reset):</strong> ThumbAround &rarr; Classic Charge &rarr; Sonic &rarr; FingerPass on a 22-DoF Sharpa Wave hand in MuJoCo (1 kHz physics, 100 Hz control).
+          </div>
+          <div class="speed-group" data-speed-target="teaser" aria-label="Teaser playback speed">
+            <span class="speed-label">Speed</span>
+            <button type="button" class="speed-btn active" data-rate="1">1&times;</button>
+            <button type="button" class="speed-btn" data-rate="0.5">0.5&times;</button>
+            <button type="button" class="speed-btn" data-rate="0.25">0.25&times;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4-Trick Strobe Strip (consistent with Poster Section 1) -->
+      <div class="trick-strip">
+        <figure class="trick-tile">
+          <img src="assets/img/img_00_1002x822.png" alt="Sonic strobe sequence">
+          <figcaption>1. Sonic</figcaption>
+        </figure>
+        <figure class="trick-tile">
+          <img src="assets/img/img_01_1002x822.png" alt="ThumbAround strobe sequence">
+          <figcaption>2. ThumbAround</figcaption>
+        </figure>
+        <figure class="trick-tile">
+          <img src="assets/img/img_02_1002x822.png" alt="FingerPass strobe sequence">
+          <figcaption>3. FingerPass</figcaption>
+        </figure>
+        <figure class="trick-tile">
+          <img src="assets/img/img_03_1002x822.png" alt="Charge strobe sequence">
+          <figcaption>4. Charge</figcaption>
+        </figure>
+      </div>
+
+      <!-- Key Metric Summary Strip (consistent with Poster Section 2) -->
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-value">81.7% vs. 0.0%</div>
+          <div class="stat-sub"><strong>Combined 3D (n = 1,000):</strong> Agent-guided DAgger lifts unseen 4-trick pass rate from 0.0% to 81.7% (exact pose) and <strong>74.4%</strong> (cameras + touch only).</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">13&times; Axial Tolerance</div>
+          <div class="stat-sub"><strong>Perturbation Reach:</strong> Sustains up to <strong>13 mm</strong> initial offset along the pencil shaft, compared to 1 mm for controller-only DAgger.</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">100 Hz Closed-Loop</div>
+          <div class="stat-sub"><strong>Zero Look-Ahead Deployment:</strong> Distilled visuotactile student runs in real time from 2 fixed RGB cameras, 5 fingertip tactile pads, and 22-DoF joint angles.</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Section 1: Overview & Motivation -->
+  <section id="abstract" class="section">
+    <div class="container-narrow">
+      <div class="section-head">
+        <div class="section-kicker">1. Motivation &amp; Overview</div>
+        <h2 class="section-title">Why Controller-Only DAgger Fails on Multi-Trick Chains</h2>
+      </div>
+      <p class="abstract-text">
+        Spinning a pencil continuously through four distinct dexterous tricks—<strong>Sonic</strong>, <strong>ThumbAround</strong>, <strong>FingerPass</strong>, and <strong>Charge</strong>—over 16.4 seconds without resetting requires surviving sub-millimeter contact errors that compound across every catch and handoff. Under combined 3D perturbations in initial pencil position and tilt, a standard controller-only DAgger pipeline achieves <strong>0.0%</strong> completion across 1,000 unseen starts.
+      </p>
+      <p class="abstract-text">
+        We introduce an <strong>Agent-in-the-Loop DAgger</strong> outer training loop: after each simulator evaluation, a diagnostic AI agent inspects failed states and 1 kHz contact logs to iteratively refine contextual trajectory search, multi-grip recovery branches, and DAgger checkpoint filtering—then distills the resulting policy into a real-time <strong>visuotactile student</strong> operating purely from dual RGB cameras, 5-fingertip tactile readings, and 22-DoF joint angles.
+      </p>
+      <ul class="takeaway-list">
+        <li><strong>Matched Protocol Fairness:</strong> Both Controller-Only and Agent-in-the-Loop policies are evaluated on identical unseen start grids (8/cell for 2D &amp; tilt maps, 48/bin for single-axis strips, and 1,000 combined 3D starts).</li>
+        <li><strong>What Drives the Gain:</strong> Ablations on 1,000 3D starts show that new moves alone score 1.0%, adding closed-loop feedback lifts performance to <strong>64.1%</strong> (+63.1%), and adding second-grip recovery branches reaches <strong>81.7%</strong> (+17.6%).</li>
+        <li><strong>Sensor-Only Transfer:</strong> Replacing privileged exact pencil pose with dual-camera cap tracking and fingertip tactile pads preserves <strong>74.4 &plusmn; 2.7%</strong> full 4-trick completion.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Section 2: Method & Vector System Diagrams -->
+  <section id="method" class="section section-alt">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-kicker">2. Method</div>
+        <h2 class="section-title">Agent-in-the-Loop DAgger &amp; Visuotactile Student Architecture</h2>
+        <p class="section-lead">Click either vector diagram below to inspect equations, observation dimensions, and network blocks at full resolution.</p>
+      </div>
+
+      <div class="diagram-stack">
+        <div class="diagram-card" data-zoom-src="assets/diagrams/diagram_a_pipeline.svg" data-zoom-cap="(a) Agent-in-the-Loop DAgger Pipeline &amp; Mathematical Formulations">
+          <img src="assets/diagrams/diagram_a_pipeline.svg" alt="Diagram (a): Agent-in-the-Loop DAgger Pipeline and Formulations">
+          <div class="diagram-bar">
+            <span><strong>Figure (a):</strong> Outer diagnostic training loop (Search &rarr; Teacher &rarr; Visuotactile Student &rarr; Simulator Eval &rarr; Diagnostic AI Agent).</span>
+            <span class="zoom-hint">Click to zoom &nearr;</span>
+          </div>
+        </div>
+
+        <div class="diagram-card" data-zoom-src="assets/diagrams/diagram_b_architecture.svg" data-zoom-cap="(b) Runtime Visuotactile Policy Architecture (Closed-Loop, 100 Hz)">
+          <img src="assets/diagrams/diagram_b_architecture.svg" alt="Diagram (b): Runtime Visuotactile Policy Architecture">
+          <div class="diagram-bar">
+            <span><strong>Figure (b):</strong> Per-look state estimator (Ridge linear skip branch + zero-initialized 2-layer Tanh residual MLP) driving 100 Hz closed-loop feedback control.</span>
+            <span class="zoom-hint">Click to zoom &nearr;</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="formula-grid">
+        <div class="formula-card">
+          <h4>(1) Contextual Search (SepCMA-ES)</h4>
+          <p class="formula-math">&theta; = <strong>M</strong><sup>T</sup>&phi;(e) + &sigma;<strong>C</strong><sup>1/2</sup>&epsilon;, &ensp; &epsilon; &sim; &#x1D4A9;(0, <strong>I</strong>)</p>
+          <p>Maps initial pencil perturbation features &phi;(e) to open-loop nominal trajectories and feedback schedules across multi-grip branches.</p>
+        </div>
+        <div class="formula-card">
+          <h4>(2) Residual Visuotactile DAgger</h4>
+          <p class="formula-math">z&#x0302;<sub>k</sub> = <strong>L</strong><sub>k</sub> o&#x0303;<sub>k</sub> + f<sub>&psi;</sub>(o&#x0303;<sub>k</sub>), &ensp; min<sub>&psi;</sub> &#x1D53C;[w<sub>k</sub> &Vert;z&#x0302;<sub>k</sub> &minus; z<sub>k</sub>&Vert;<sub>2</sub><sup>2</sup>]</p>
+          <p>Concatenates dual-camera cap features (&#8477;<sup>44</sup>), 5-finger tactile readings (&#8477;<sup>35</sup>), and 22-DoF joints (&#8477;<sup>22</sup>) into o&#x0303;<sub>k</sub> &isin; &#8477;<sup>101</sup> for ~150 per-look estimators.</p>
+        </div>
+        <div class="formula-card">
+          <h4>(3) 100 Hz Feedback Control</h4>
+          <p class="formula-math">u<sub>t</sub> = clip(u*<sub>t</sub> + <strong>K</strong><sub>k</sub>(z&#x0302;<sub>k</sub> &minus; z*<sub>k</sub>), u<sub>min</sub>, u<sub>max</sub>)</p>
+          <p>Applies fixed-gain corrective feedback around nominal joint targets with zero look-ahead inside 1 kHz MuJoCo physics.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 3: Interactive Quantitative Results -->
+  <section id="results" class="section">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-kicker">3. Quantitative Results</div>
+        <h2 class="section-title">Interactive Perturbation Maps &amp; 3D Evaluation</h2>
+        <p class="section-lead">Hover or tap any cell in the perturbation maps or single-axis strips to inspect exact unseen-start pass counts from <code>range.json</code>.</p>
+      </div>
+
+      <div class="legend-bar">
+        <div class="legend-items">
+          <span class="legend-swatch"><span class="swatch-box swatch-target"></span> Target Range</span>
+          <span class="legend-swatch"><span class="swatch-box swatch-shut"></span> Infeasible (Finger Intersection)</span>
+        </div>
+        <div class="legend-items">
+          <span>0%</span>
+          <span class="ramp-bar" aria-hidden="true"></span>
+          <span>100% Pass Rate</span>
+        </div>
+      </div>
+
+      <!-- Interactive Fig 1(a) and Fig 1(b) -->
+      <div class="maps-grid">
+        <div class="chart-panel">
+          <div class="chart-panel-head">
+            <h3 class="chart-panel-title">Fig. 1(a) 2D Position Map</h3>
+            <span class="chart-panel-sub">target &plusmn;3 &times; &plusmn;1 mm &middot; n = 512 inside</span>
+          </div>
+          <div class="chart-pair">
+            <div>
+              <div class="sub-chart-head"><span>Controller Only</span><span>0.8%</span></div>
+              <div id="map-place-ctrl"></div>
+            </div>
+            <div>
+              <div class="sub-chart-head ours"><span>Agent-in-Loop (Ours)</span><span>80.9%</span></div>
+              <div id="map-place-ours"></div>
+            </div>
+          </div>
+          <div class="chart-readout" id="place-readout">
+            <span>Hover or tap any cell to compare exact pass counts (out of 8 unseen starts/cell).</span>
+          </div>
+        </div>
+
+        <div class="chart-panel">
+          <div class="chart-panel-head">
+            <h3 class="chart-panel-title">Fig. 1(b) Start-Tilt Polar Map</h3>
+            <span class="chart-panel-sub">target &le; 3&deg; &middot; n = 512 inside</span>
+          </div>
+          <div class="chart-pair">
+            <div>
+              <div class="sub-chart-head"><span>Controller Only</span><span>2.1%</span></div>
+              <div id="map-polar-ctrl"></div>
+            </div>
+            <div>
+              <div class="sub-chart-head ours"><span>Agent-in-Loop (Ours)</span><span>83.4%</span></div>
+              <div id="map-polar-ours"></div>
+            </div>
+          </div>
+          <div class="chart-readout" id="polar-readout">
+            <span>Hover or tap any polar sector to inspect tilt ring, azimuth, and pass rate.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Fig 2 Single-Axis Strips -->
+      <div class="strips-panel">
+        <div class="chart-panel-head">
+          <h3 class="chart-panel-title">Fig. 2 Single-Axis Robustness Strips</h3>
+          <span class="chart-panel-sub">48 unseen starts/bin &middot; n = 256 inside each target range</span>
+        </div>
+        <div class="strips-grid">
+          <div class="strip-block">
+            <h4>Axial Shift (&plusmn;3 mm target)</h4>
+            <div id="strip-along"></div>
+          </div>
+          <div class="strip-block">
+            <h4>Sideways Shift (&plusmn;1 mm target)</h4>
+            <div id="strip-side"></div>
+          </div>
+          <div class="strip-block">
+            <h4>Yaw Rotation (&plusmn;3&deg; target)</h4>
+            <div id="strip-turn"></div>
+          </div>
+        </div>
+        <div class="chart-readout" id="strip-readout">
+          <span>Hover any bin across the three axes to compare Controller Only vs. Agent-in-Loop (out of 48 starts/bin).</span>
+        </div>
+      </div>
+
+      <!-- Booktabs Table 1 & Table 2 -->
+      <div class="tables-grid">
+        <div class="table-panel">
+          <h3>Table 1: Combined 3D Evaluation (n = 1,000)</h3>
+          <table class="booktabs">
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Observation</th>
+                <th class="num">All 4 Tricks &uarr;</th>
+                <th class="num">Strict Rule &uarr;</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Controller Only</td>
+                <td>Exact pose <em>z</em></td>
+                <td class="num">0.0%</td>
+                <td class="num">0.0%</td>
+              </tr>
+              <tr>
+                <td>Controller Only</td>
+                <td>Cameras + Touch</td>
+                <td class="num">0.0%</td>
+                <td class="num">0.0%</td>
+              </tr>
+              <tr class="highlight">
+                <td><strong>Agent-in-Loop</strong></td>
+                <td>Cameras + Touch</td>
+                <td class="num"><u><strong>74.4</strong></u> &plusmn; 2.7%</td>
+                <td class="num"><u><strong>41.6</strong></u> &plusmn; 3.0%</td>
+              </tr>
+              <tr class="highlight">
+                <td><strong>Agent-in-Loop</strong></td>
+                <td>Exact pose <em>z</em></td>
+                <td class="num"><strong>81.7</strong> &plusmn; 2.4%</td>
+                <td class="num"><strong>47.9</strong> &plusmn; 3.1%</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="table-note"><strong>Bold</strong>: 1st; <u>Underline</u>: 2nd (&plusmn;95% Wilson CI). Simultaneous perturbations on all axes within target range.</p>
+        </div>
+
+        <div class="table-panel">
+          <h3>Table 2: Ablation Study (n = 1,000)</h3>
+          <table class="booktabs">
+            <thead>
+              <tr>
+                <th class="ctr">New Moves</th>
+                <th class="ctr">Closed-Loop</th>
+                <th class="ctr">Second Grips</th>
+                <th class="num">Success &uarr;</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="ctr">&#10003;</td>
+                <td class="ctr">&ndash;</td>
+                <td class="ctr">&ndash;</td>
+                <td class="num">1.0 &plusmn; 0.6%</td>
+              </tr>
+              <tr>
+                <td class="ctr">&#10003;</td>
+                <td class="ctr">&#10003;</td>
+                <td class="ctr">&ndash;</td>
+                <td class="num"><u><strong>64.1</strong></u> &plusmn; 3.0%</td>
+              </tr>
+              <tr class="highlight">
+                <td class="ctr">&#10003;</td>
+                <td class="ctr">&#10003;</td>
+                <td class="ctr">&#10003;</td>
+                <td class="num"><strong>81.7</strong> &plusmn; 2.4%</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="table-note">Evaluated with exact pose <em>z</em>. Closed-loop feedback (+63.1%) and second-grip branches (+17.6%) drive robustness.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 4: Qualitative Results & Video Gallery -->
+  <section id="videos" class="section section-alt">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-kicker">4. Qualitative Results &amp; Video Gallery</div>
+        <h2 class="section-title">Visuotactile Deployment &amp; Trick Demonstrations</h2>
+        <p class="section-lead">Direct deployment comparison from the same perturbed starting state, followed by full recorded rollouts across continuous sequences, individual tricks, visuotactile DAgger students, and recovery maneuvers.</p>
+      </div>
+
+      <!-- Poster Section 5 Side-by-Side Comparison -->
+      <div class="qual-grid">
+        <div class="qual-card">
+          <div class="qual-card-head">
+            <span>(a) Controller Only — Drops Pencil</span>
+            <span>0.0%</span>
+          </div>
+          <img src="assets/img/img_04_1376x923.png" alt="Controller only fails and drops pencil">
+        </div>
+
+        <div class="qual-card ours">
+          <div class="qual-card-head">
+            <span>(b) Agent-in-Loop (Ours) — 4 Tricks</span>
+            <span>74.4%</span>
+          </div>
+          <img src="assets/img/img_05_1376x923.png" alt="Agent-in-Loop completes all four tricks">
+        </div>
+
+        <div class="qual-card">
+          <div class="qual-card-head">
+            <span>(c) Dual-Camera Cap Tracking</span>
+          </div>
+          <div class="cam-pair">
+            <div>
+              <img src="assets/img/cam_palm.png" alt="Palm camera view">
+              <div class="cam-cap">Palm Camera</div>
+            </div>
+            <div>
+              <img src="assets/img/cam_top.png" alt="Top camera view">
+              <div class="cam-cap">Top Camera</div>
+            </div>
+          </div>
+          <div class="qual-note">
+            <strong>Same start:</strong> +2.9 mm axial, +1.0 mm sideways, 3&deg; tilt. Student sees only dual 640&times;480 RGB cameras, 5 tactile pads, and joint encoders.
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabbed Video Gallery -->
+      <div class="gallery-controls">
+        <div class="tab-bar" role="tablist" aria-label="Video categories">
+          <button type="button" class="tab-btn active" data-tab="sequences">Continuous Sequences</button>
+          <button type="button" class="tab-btn" data-tab="individual">Individual Tricks</button>
+          <button type="button" class="tab-btn" data-tab="visual">Visuotactile DAgger</button>
+          <button type="button" class="tab-btn" data-tab="repositioning">Repositioning</button>
+        </div>
+        <div class="speed-group" data-speed-target="gallery" aria-label="Gallery playback speed">
+          <span class="speed-label">Gallery Speed</span>
+          <button type="button" class="speed-btn active" data-rate="1">1&times;</button>
+          <button type="button" class="speed-btn" data-rate="0.5">0.5&times;</button>
+          <button type="button" class="speed-btn" data-rate="0.25">0.25&times;</button>
+        </div>
+      </div>
+
+      <p class="gallery-desc" id="gallery-desc"></p>
+      <div class="video-grid" id="gallery-grid"></div>
+    </div>
+  </section>
+
+  <!-- Section 5: Failure Cases & Limitations -->
+  <section id="failures" class="section">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-kicker">5. Diagnostics &amp; Limitations</div>
+        <h2 class="section-title">Paired Failure Analysis &amp; Known Boundaries</h2>
+        <p class="section-lead">Millisecond-level contact timing decides whether a visually convincing spin passes or drops. Below are four paired diagnostics from our training and evaluation logs.</p>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; margin-bottom: 14px;">
+        <div class="speed-group" data-speed-target="failures" aria-label="Diagnostics playback speed">
+          <span class="speed-label">Speed</span>
+          <button type="button" class="speed-btn active" data-rate="1">1&times;</button>
+          <button type="button" class="speed-btn" data-rate="0.5">0.5&times;</button>
+          <button type="button" class="speed-btn" data-rate="0.25">0.25&times;</button>
+        </div>
+      </div>
+
+      <div class="video-grid">
+        <article class="video-card">
+          <video controls muted loop playsinline preload="metadata" poster="assets/posters/clone-dagger.jpg" data-failure-video>
+            <source src="assets/videos/clone-dagger.mp4" type="video/mp4">
+          </video>
+          <div class="video-meta">
+            <div class="video-head">
+              <h4 class="video-title">Before vs. After DAgger (Same Start)</h4>
+              <span class="video-tag">5 ms vs. 3 ms contact</span>
+            </div>
+            <p class="video-body">Left: initial visual behavior clone. Right: student after two rounds of DAgger corrections from the exact same prepared grip.</p>
+            <p class="video-result">The clone needs 5 ms to engage both fingers and fails the 3 ms dual-contact limit; the DAgger student engages in 3 ms and passes.</p>
+          </div>
+        </article>
+
+        <article class="video-card">
+          <video controls muted loop playsinline preload="metadata" poster="assets/posters/contact-limit.jpg" data-failure-video>
+            <source src="assets/videos/contact-limit.mp4" type="video/mp4">
+          </video>
+          <div class="video-meta">
+            <div class="video-head">
+              <h4 class="video-title">A Full 364.3&deg; Turn That Misses by 1 ms</h4>
+              <span class="video-tag">Strict Rule Boundary</span>
+            </div>
+            <p class="video-body">Visual student completes a smooth 364.3&deg; Classic Charge and holds the pencil cleanly without dropping.</p>
+            <p class="video-result">Under our strict 1 kHz evaluator, the second finger touches at 4 ms—one millisecond beyond the 3 ms contact threshold.</p>
+          </div>
+        </article>
+
+        <article class="video-card">
+          <video controls muted loop playsinline preload="metadata" poster="assets/posters/charge-regrip.jpg" data-failure-video>
+            <source src="assets/videos/charge-regrip.mp4" type="video/mp4">
+          </video>
+          <div class="video-meta">
+            <div class="video-head">
+              <h4 class="video-title">A 70 ms Regrip Prevents a Drop</h4>
+              <span class="video-tag">Second-Grip Branch</span>
+            </div>
+            <p class="video-body">Left: immediate launch from a displaced grip loses dual contact at 1.751 s and drops. Right: opens briefly, squeezes, and settles for 70 ms first.</p>
+            <p class="video-result">The regrip branch completes three continuous turns totaling 1,086.2&deg; and holds stably.</p>
+          </div>
+        </article>
+
+        <article class="video-card">
+          <video controls muted loop playsinline preload="metadata" poster="assets/posters/thumb-slip.jpg" data-failure-video>
+            <source src="assets/videos/thumb-slip.mp4" type="video/mp4">
+          </video>
+          <div class="video-meta">
+            <div class="video-head">
+              <h4 class="video-title">Late Slip at 3.61 s After Identical Launch</h4>
+              <span class="video-tag">Preload Sensitivity</span>
+            </div>
+            <p class="video-body">Both runs share the exact same first 42 ThumbAround launch commands; the right variant relieves excess joint preload after interception.</p>
+            <p class="video-result">Left loses grip at 3.61 s while right holds through the full 5 s deadline—showing why early-catch checks alone miss late slips.</p>
+          </div>
+        </article>
+      </div>
+
+      <div class="limitations-box">
+        <h3>Limitations &amp; Future Work</h3>
+        <ul>
+          <li><strong>Actuator Gain Sensitivity:</strong> A &plusmn;2% motor gain shift halves the camera-and-touch student's 4-trick pass rate; broader dynamics domain randomization is needed for robust hardware transfer.</li>
+          <li><strong>Simulation Benchmark:</strong> All results are evaluated in MuJoCo (1 kHz physics, 100 Hz control) on the 22-DoF Sharpa Wave hand model; sim-to-real deployment on a physical hand remains future work.</li>
+          <li><strong>Strict Contact Margin:</strong> Roughly half of full 4-trick completions (41.6% vs. 74.4% for cameras+touch) pass every millisecond-level strict rule without transient contact breaks.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 6: Poster & BibTeX -->
+  <section id="poster" class="section section-alt">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-kicker">6. Poster &amp; Citation</div>
+        <h2 class="section-title">A0 Academic Poster &amp; BibTeX</h2>
+      </div>
+
+      <div class="poster-bibtex-grid">
+        <div class="poster-thumb-card">
+          <img src="assets/poster_preview.png" alt="NTU CSIE 5117 Group 17 A0 Poster Preview" data-zoom-src="assets/poster_preview.png" data-zoom-cap="A0 Academic Poster — NTU CSIE 5117 Robot Perception and Learning Group 17">
+          <div class="poster-thumb-actions">
+            <a class="btn btn-primary" href="assets/EV_group17.pdf" target="_blank" rel="noopener">Download A0 PDF (2.5 MB)</a>
+          </div>
+        </div>
+
+        <div class="bibtex-card">
+          <div class="bibtex-head">
+            <span>BibTeX Citation</span>
+            <button type="button" class="copy-btn" id="copy-bibtex">Copy BibTeX</button>
+          </div>
+          <pre class="bibtex-pre" id="bibtex-code">@misc{nturpl2026group17penspin,
+  title        = {Agent-in-the-Loop DAgger for Robust Multi-Trick Dexterous Pen Spinning},
+  author       = {Group 17, CSIE 5117 Robot Perception and Learning},
+  institution  = {National Taiwan University},
+  year         = {2026},
+  howpublished = {\url{https://chukt114.github.io/rpl-group17-penspin/}}
+}</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>NTU CSIE 5117 &middot; Robot Perception and Learning &middot; Group 17</span>
+      <span>MuJoCo Simulation Benchmark (1 kHz physics, 100 Hz control)</span>
+    </div>
+  </footer>
+
+  <!-- Full-Screen Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Expanded figure view">
+    <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close">&times;</button>
+    <div class="lightbox-inner">
+      <img id="lightbox-img" src="" alt="">
+      <div class="lightbox-caption" id="lightbox-cap"></div>
+    </div>
+  </div>
+
+  <script src="assets/data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
