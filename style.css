@@ -426,25 +426,35 @@ a:hover {
   text-align: left;
 }
 
-.takeaway-list {
-  margin: 0;
-  padding: 18px 22px 18px 38px;
+.takeaway-callout {
+  padding: 20px 24px;
   background: var(--navy-tint);
+  border: 1px solid var(--rule);
   border-left: 4px solid var(--navy);
   border-radius: 0 8px 8px 0;
 }
 
-.takeaway-list li {
+.takeaway-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--navy);
   margin-bottom: 8px;
-  font-size: 15px;
-  color: var(--ink-2);
 }
 
-.takeaway-list li:last-child {
+.takeaway-callout p {
+  margin: 0 0 10px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.takeaway-callout p:last-child {
   margin-bottom: 0;
 }
 
-.takeaway-list strong {
+.takeaway-callout strong {
   color: var(--navy);
 }
 

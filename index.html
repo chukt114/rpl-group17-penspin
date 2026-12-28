@@ -122,11 +122,11 @@
       <p class="abstract-text">
         We introduce an <strong>Agent-in-the-Loop DAgger</strong> outer training loop: after each simulator evaluation, a diagnostic AI agent inspects failed states and 1 kHz contact logs to iteratively refine contextual trajectory search, multi-grip recovery branches, and DAgger checkpoint filtering—then distills the resulting policy into a real-time <strong>visuotactile student</strong> operating purely from dual RGB cameras, 5-fingertip tactile readings, and 22-DoF joint angles.
       </p>
-      <ul class="takeaway-list">
-        <li><strong>Matched Protocol Fairness:</strong> Both Controller-Only and Agent-in-the-Loop policies are evaluated on identical unseen start grids (8/cell for 2D &amp; tilt maps, 48/bin for single-axis strips, and 1,000 combined 3D starts).</li>
-        <li><strong>What Drives the Gain:</strong> Ablations on 1,000 3D starts show that new moves alone score 1.0%, adding closed-loop feedback lifts performance to <strong>64.1%</strong> (+63.1%), and adding second-grip recovery branches reaches <strong>81.7%</strong> (+17.6%).</li>
-        <li><strong>Sensor-Only Transfer:</strong> Replacing privileged exact pencil pose with dual-camera cap tracking and fingertip tactile pads preserves <strong>74.4 &plusmn; 2.7%</strong> full 4-trick completion.</li>
-      </ul>
+      <div class="takeaway-callout">
+        <div class="takeaway-label">Key Takeaway</div>
+        <p><strong>Agent-in-the-loop DAgger</strong> turns brittle trajectories into robust, sensor-only skills—applicable to contact-rich manipulation under large perturbations and domain randomization.</p>
+        <p>It lifts unseen 3D 4-trick completion from <strong>0.0% to 74.4%</strong> (<strong>81.7%</strong> exact pose) at <strong>100 Hz</strong> with zero look-ahead.</p>
+      </div>
     </div>
   </section>
 
@@ -310,38 +310,30 @@
         </div>
 
         <div class="table-panel">
-          <h3>Table 2: Ablation Study (n = 1,000)</h3>
+          <h3>Table 2. Ablation study (n = 1,000)</h3>
           <table class="booktabs">
             <thead>
               <tr>
-                <th class="ctr">New Moves</th>
-                <th class="ctr">Closed-Loop</th>
-                <th class="ctr">Second Grips</th>
-                <th class="num">Success &uarr;</th>
+                <th>Controller setup</th>
+                <th class="num">Completion rate &uarr;</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td class="ctr">&#10003;</td>
-                <td class="ctr">&ndash;</td>
-                <td class="ctr">&ndash;</td>
+                <td>Optimized movements alone</td>
                 <td class="num">1.0 &plusmn; 0.6%</td>
               </tr>
               <tr>
-                <td class="ctr">&#10003;</td>
-                <td class="ctr">&#10003;</td>
-                <td class="ctr">&ndash;</td>
+                <td>+ Closed-loop feedback</td>
                 <td class="num"><u><strong>64.1</strong></u> &plusmn; 3.0%</td>
               </tr>
               <tr class="highlight">
-                <td class="ctr">&#10003;</td>
-                <td class="ctr">&#10003;</td>
-                <td class="ctr">&#10003;</td>
+                <td><strong style="color: var(--navy)">+ Alternative grip strategies</strong></td>
                 <td class="num"><strong>81.7</strong> &plusmn; 2.4%</td>
               </tr>
             </tbody>
           </table>
-          <p class="table-note">Evaluated with exact pose <em>z</em>. Closed-loop feedback (+63.1%) and second-grip branches (+17.6%) drive robustness.</p>
+          <p class="table-note">Completion means all four tricks without a drop (evaluated with exact pose <em>z</em>; each row adds one capability).</p>
         </div>
       </div>
     </div>
